@@ -20,6 +20,11 @@ boot-to-first-frame and import time, not fps. Binary size and CI
 build time are tracked numbers too: build profile + module culling,
 LTO, ccache — measured, like everything else.
 
+Exists: `tools/boot_bench.py` (cold boot-to-exit + cold import,
+BENCH lines, hard timeouts); ccache in CI. Next: stock numbers from
+the baseline artifact, then the first patch against whichever of
+boot/import/editor-weight is fattest.
+
 ## 2. Character runtime
 
 Bypass the scene-tree hot paths for characters: flat binary character

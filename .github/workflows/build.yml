@@ -23,13 +23,31 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 5G
     steps:
       - uses: actions/checkout@v4
+
+      # ccache: Godot's scons setup picks its own compiler names, so
+      # CC/CXX env vars are not a reliable hook. Ubuntu's ccache
+      # package ships gcc/g++ masquerade symlinks in /usr/lib/ccache;
+      # putting that first on PATH intercepts every compile scons
+      # spawns, with flags unchanged (ccache hashes source+flags and
+      # passes through on a miss). Cache key carries the run id so
+      # the updated cache is always saved; restore-keys pulls the
+      # previous build's cache. Content hashing makes stale entries
+      # harmless when the base or patches change.
+      - uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-linux-${{ github.run_id }}
+          restore-keys: ccache-linux-
 
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config \
+          sudo apt-get install -y build-essential pkg-config ccache \
             libx11-dev libxcursor-dev libxinerama-dev \
             libgl1-mesa-dev libglu1-mesa-dev \
             libasound2-dev libpulse-dev libudev-dev \
@@ -64,9 +82,13 @@ jobs:
 
       - name: Build
         run: |
+          export PATH="/usr/lib/ccache:$PATH"
+          which gcc g++
+          ccache -z
           cd godot
           scons platform=linuxbsd target=editor production=yes debug_symbols=no -j"$(nproc)"
           ls -la bin/
+          ccache -s
 
       - name: Package and smoke-test
         run: |
