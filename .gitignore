@@ -3,3 +3,4 @@ bin/
 *.pck
 .godot/
 __pycache__/
+research/
