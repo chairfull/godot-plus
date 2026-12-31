@@ -1,35 +1,33 @@
 # Benchmarks
 
-The court every patch is tried in.
-
-## Protocol
-
-- Same machine, same scene, same settings: stock binary vs
-  godot-plus binary. Never compare numbers across machines.
-- Fixed frame count after a warmup; report mean and p95 frame time,
-  not best fps.
-- Record hardware, driver, resolution and binary commit with every
-  result. A number without its machine is an anecdote.
-- Runs self-time-out and still print what they measured.
-
-## Output contract
-
-A bench scene prints exactly one line per result:
+The court every patch is tried in. Synthetic, self-contained, no
+external assets.
 
 ```
-BENCH {"scene": "crowd", "frames": 600, "mean_ms": 12.4, "p95_ms": 15.1}
+python3 tools/bench.py --bench crowd \
+  --bin stock=./godot-stock --bin plus=./godot-plus
 ```
 
-`tools/bench.py` runs a scene under one or two binaries, parses those
-lines, and prints the comparison. Extra keys are allowed; `scene`,
-`frames`, `mean_ms` and `p95_ms` are required.
+- Same machine, same scene: stock vs godot-plus. Never compare
+  numbers across machines. Record hardware/driver/commit with results.
+- 600 frames after 60 warmup by default; mean + p95, not best fps.
+- Rendering run by default. `--headless` is CI smoke only — dummy
+  renderer numbers mean nothing.
+- Runs self-time-out; a missing BENCH line fails the run.
 
-## Scenes (slice 0)
+Each scene prints one line:
 
-- `crowd` — many animated characters; character-runtime cost.
-- `interior` — many small lights in enclosed rooms; light cost.
-- `overdraw` — dense layered geometry/foliage; fragment cost.
-- `closeup` — one hero character filling the frame; hair/skin cost.
-- `boot` — cold start to first frame, and headless import time.
+```
+BENCH {"scene": "crowd", "frames": 600, "mean_ms": 12.4, "p95_ms": 15.1, "draw_calls": 201}
+```
 
-Synthetic and self-contained: no external assets, no game content.
+## Scenes
+
+- `crowd` — 200 animated actors. v0 proxy: scene-tree + draw-call
+  cost only, no skinning yet. Real skinned characters land with the
+  character-runtime slice; until then this number is a floor, not
+  the character cost.
+- `interior` — enclosed room, 64 omni lights.
+- `overdraw` — ~2000 layered transparent quads.
+- `closeup` — one hero filling the frame.
+- `boot` — empty scene; harness/boot smoke.

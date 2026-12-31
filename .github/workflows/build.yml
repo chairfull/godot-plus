@@ -1,0 +1,81 @@
+name: Build godot-plus (Linux)
+
+# Public repo: Actions minutes are free, but a full engine build still
+# takes ~an hour of wall time. Build on tags, on demand, or when the
+# base/patches change -- not on every docs commit.
+on:
+  push:
+    tags: ['v*']
+    paths:
+      - 'base.txt'
+      - 'patches/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config \
+            libx11-dev libxcursor-dev libxinerama-dev \
+            libgl1-mesa-dev libglu1-mesa-dev \
+            libasound2-dev libpulse-dev libudev-dev \
+            libxi-dev libxrandr-dev \
+            libwayland-dev wayland-protocols \
+            python3 python3-pip
+          pip3 install --break-system-packages scons
+
+      - name: Clone Godot at pinned base
+        run: |
+          SHA=$(grep '^commit:' base.txt | awk '{print $2}')
+          echo "base: $SHA"
+          git init godot && cd godot
+          git remote add origin https://github.com/godotengine/godot.git
+          git fetch --depth 1 origin "$SHA"
+          git checkout -q FETCH_HEAD
+          git log --oneline -1
+
+      - name: Apply patches
+        run: |
+          cd godot
+          git config user.email "godot-plus@local"
+          git config user.name "godot-plus"
+          shopt -s nullglob
+          patches=(../patches/*.patch)
+          if [ ${#patches[@]} -eq 0 ]; then
+            echo "no patches: building stock baseline"
+          else
+            git am "${patches[@]}"
+            git log --oneline -"$(( ${#patches[@]} + 1 ))"
+          fi
+
+      - name: Build
+        run: |
+          cd godot
+          scons platform=linuxbsd target=editor production=yes debug_symbols=no -j"$(nproc)"
+          ls -la bin/
+
+      - name: Package and smoke-test
+        run: |
+          cp godot/bin/godot.linuxbsd.editor.x86_64 ./godot-plus-linux-x86_64
+          chmod +x ./godot-plus-linux-x86_64
+          ./godot-plus-linux-x86_64 --headless --version
+          # Bench harness must emit a BENCH line headlessly (dummy
+          # renderer: proves the harness, not GPU performance).
+          python3 tools/bench.py --bench boot --frames 30 --warmup 5 \
+            --headless --timeout 120 --bin ci=./godot-plus-linux-x86_64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: godot-plus-linux-x86_64
+          path: godot-plus-linux-x86_64
+          retention-days: 30
