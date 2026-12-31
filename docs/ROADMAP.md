@@ -16,7 +16,9 @@ overdraw/foliage field, hero character close-up, cold boot + import.
 
 Fast, quiet, headless: boot, import and run with structured output and
 timeouts; editor-only weight out of the runtime path. Judged on
-boot-to-first-frame and import time, not fps.
+boot-to-first-frame and import time, not fps. Binary size and CI
+build time are tracked numbers too: build profile + module culling,
+LTO, ccache — measured, like everything else.
 
 ## 2. Character runtime
 

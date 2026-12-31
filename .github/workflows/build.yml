@@ -9,8 +9,12 @@ on:
     paths:
       - 'base.txt'
       - 'patches/**'
-      - '.github/workflows/build.yml'
   workflow_dispatch:
+
+# Never run two hour-long builds at once; the newer one wins.
+concurrency:
+  group: build
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -78,4 +82,4 @@ jobs:
         with:
           name: godot-plus-linux-x86_64
           path: godot-plus-linux-x86_64
-          retention-days: 30
+          retention-days: 14
