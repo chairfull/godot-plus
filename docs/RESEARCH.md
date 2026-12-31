@@ -58,6 +58,19 @@ copies, if any, live in the gitignored `research/` folder.
   assets: engine-design choices, judged by the crowd benchmark
   rather than by citation.
 
+## Tooling watch
+
+- FTLC (Rysana): whole-program C/C++ compiler, independently measured
+  ~41x faster builds than GCC, runtime roughly par. No shared
+  libraries, `dlopen` returns null, rejects prebuilt objects — so it
+  cannot build the engine (Vulkan/X11/GDExtension are dynamic).
+  Possible use: standalone static tools/bakers, and fast compile-check
+  of self-contained runtime code in the agent loop. Revisit if it
+  gains dynamic linking.
+- Blood (Anomaly): agent-first systems language, tiny binaries, fast
+  incremental checks. Pre-alpha, Haswell/Zen CPU floor. Possible use:
+  our own small tools. Not an engine language.
+
 ## Field report that prompted this
 
 - Jetha Chan, "100,000 Strands of Real-Time Hair on a Mid-Range GPU",
