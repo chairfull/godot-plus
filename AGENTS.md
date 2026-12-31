@@ -21,6 +21,10 @@ Rules for agents working in this repo.
   carry a timeout and print partial results instead of hanging.
 - **Machine-readable output.** Tools print one JSON object per result
   line (see `benchmarks/README.md`), then a short human summary.
+- **Show, don't tell.** Prefer showing over telling in anything
+  designed here — tools, benchmarks, docs, demos. Keep labels and
+  text to a minimum; let the thing speak for itself. Every line of
+  text must fight for its existence.
 - **Generic only.** This repo knows nothing about any specific game.
   Benchmark scenes are synthetic and self-contained; no external assets.
 - **Rebase is a cost.** Prefer changes upstream might take, keep diffs
